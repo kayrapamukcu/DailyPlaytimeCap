@@ -4,6 +4,7 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.arguments.GameProfileArgument;
+import net.minecraft.commands.arguments.IntegerArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.NameAndId;
@@ -16,7 +17,7 @@ public class DPCCommands {
 	public static int executeDailyPlaytimeSet(CommandContext<CommandSourceStack> context) throws CommandSyntaxException{
 		Collection<NameAndId> targets = GameProfileArgument.getGameProfiles(context, "player");
 
-		final int minutes = context.getArgument("time_minutes", Integer.class);
+		final int minutes = IntegerArgument.getInteger(context, "time_minutes");
 
 		for(NameAndId target : targets) {
 			UUID uuid = target.id();
@@ -88,7 +89,7 @@ public class DPCCommands {
 	public static int executeDailyPlaytimeAddExtraTime(CommandContext<CommandSourceStack> context) throws CommandSyntaxException{
 		Collection<NameAndId> targets = GameProfileArgument.getGameProfiles(context, "player");
 
-		final int minutes = context.getArgument("time_minutes", Integer.class);
+		final int minutes = IntegerArgument.getInteger(context, "time_minutes");
 
 		for(NameAndId target : targets) {
 			UUID uuid = target.id();

@@ -1,18 +1,20 @@
 package kurtisdede.dailyplaytimecap;
 
-import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.minecraft.commands.CommandPermissionLevels;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.GameProfileArgument;
+import net.minecraft.commands.arguments.IntegerArgument;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.permissions.Permissions;
 import net.minecraft.server.players.NameAndId;
-import net.minecraft.server.players.PlayerList;
 import net.minecraft.world.entity.player.Player;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -23,6 +25,11 @@ import java.util.UUID;
 public class DailyPlaytimeCap implements ModInitializer {
 	public static final String MOD_ID = "dailyplaytimecap";
 	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
+	private static final SuggestionProvider<CommandSourceStack> ONLINE_PLAYER_NAMES =
+			SuggestionProviders.serverOnly((server, context, builder) -> SuggestionContext.suggest(
+					server.getPlayerList().getPlayers().stream().map(Player::nameAndId).map(NameAndId::name),
+					builder
+			));
 
 	@Override
 	public void onInitialize() {
@@ -34,21 +41,10 @@ public class DailyPlaytimeCap implements ModInitializer {
 					dispatcher.register(
 							Commands.literal("dailyplaytime")
 									.then(Commands.literal("set")
-											.requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_MODERATOR))
+											.requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_MODERATORS))
 											.then(Commands.argument("player", GameProfileArgument.gameProfile())
-													.suggests(
-															(commandContext, suggestionsBuilder) -> {
-																PlayerList playerList = commandContext.getSource().getServer().getPlayerList();
-																return SharedSuggestionProvider.suggest(
-																		playerList.getPlayers()
-																				.stream()
-																				.map(Player::nameAndId)
-																				.map(NameAndId::name),
-																		suggestionsBuilder
-																);
-															}
-													)
-													.then(Commands.argument("time_minutes", IntegerArgumentType.integer(1, 1440))
+													.suggests(ONLINE_PLAYER_NAMES)
+													.then(Commands.argument("time_minutes", IntegerArgument.integer(1, 1440))
 															.executes(DPCCommands::executeDailyPlaytimeSet)
 													)
 											)
@@ -56,56 +52,23 @@ public class DailyPlaytimeCap implements ModInitializer {
 									.then(Commands.literal("check")
 											.executes(DPCCommands::executeDailyPlaytimeCheck)
 											.then(Commands.argument("player", GameProfileArgument.gameProfile())
-													.suggests(
-															(commandContext, suggestionsBuilder) -> {
-																PlayerList playerList = commandContext.getSource().getServer().getPlayerList();
-																return SharedSuggestionProvider.suggest(
-																		playerList.getPlayers()
-																				.stream()
-																				.map(Player::nameAndId)
-																				.map(NameAndId::name),
-																		suggestionsBuilder
-																);
-															}
-													)
-													.requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_MODERATOR))
+													.suggests(ONLINE_PLAYER_NAMES)
+													.requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_MODERATORS))
 													.executes(DPCCommands::executeDailyPlaytimeCheckOther)
 											)
 									)
 									.then(Commands.literal("remove")
-											.requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_MODERATOR))
+											.requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_MODERATORS))
 											.then(Commands.argument("player", GameProfileArgument.gameProfile())
-													.suggests(
-															(commandContext, suggestionsBuilder) -> {
-																PlayerList playerList = commandContext.getSource().getServer().getPlayerList();
-																return SharedSuggestionProvider.suggest(
-																		playerList.getPlayers()
-																				.stream()
-																				.map(Player::nameAndId)
-																				.map(NameAndId::name),
-																		suggestionsBuilder
-																);
-															}
-													)
+													.suggests(ONLINE_PLAYER_NAMES)
 													.executes(DPCCommands::executeDailyPlaytimeRemove)
 											)
 									)
 									.then(Commands.literal("add_extra_time")
-											.requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_MODERATOR))
+											.requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_MODERATORS))
 											.then(Commands.argument("player", GameProfileArgument.gameProfile())
-													.suggests(
-															(commandContext, suggestionsBuilder) -> {
-																PlayerList playerList = commandContext.getSource().getServer().getPlayerList();
-																return SharedSuggestionProvider.suggest(
-																		playerList.getPlayers()
-																				.stream()
-																				.map(Player::nameAndId)
-																				.map(NameAndId::name),
-																		suggestionsBuilder
-																);
-															}
-													)
-													.then(Commands.argument("time_minutes", IntegerArgumentType.integer(1, 1440))
+													.suggests(ONLINE_PLAYER_NAMES)
+													.then(Commands.argument("time_minutes", IntegerArgument.integer(1, 1440))
 															.executes(DPCCommands::executeDailyPlaytimeAddExtraTime)
 													)
 											)
